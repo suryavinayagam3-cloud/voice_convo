@@ -1,6 +1,20 @@
 -- Hospital AI Voice Receptionist - Supabase Schema & RLS
 -- Run this in your Supabase SQL Editor
 
+-- 0. Patients table (for name + registered mobile login)
+CREATE TABLE IF NOT EXISTS patients (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE patients ENABLE ROW LEVEL SECURITY;
+
+INSERT INTO patients (name, phone) VALUES
+  ('Anitha Raj', '9876543210')
+ON CONFLICT (phone) DO NOTHING;
+
 -- 1. Doctors table
 CREATE TABLE IF NOT EXISTS doctors (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

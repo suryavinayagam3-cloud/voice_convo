@@ -1,119 +1,94 @@
 import React from "react";
+import { StatusBadge, EmptyState } from "./components/UI.jsx";
 
-export default function PatientDashboard({ patient, appointments = [], history = [], onLogout, onOpenVoice, showVoice }) {
+export default function PatientDashboard({ patient, appointments = [], doctors = [], history = [], onNavigate }) {
+  const upcoming = appointments.filter((a) => ["scheduled", "confirmed", "rescheduled"].includes(a.status));
+  const confirmed = appointments.filter((a) => a.status === "confirmed");
+  const cancelled = appointments.filter((a) => a.status === "cancelled");
+
+  const kpis = [
+    { label: "Total Appointments", value: appointments.length, color: "var(--navy)" },
+    { label: "Upcoming", value: upcoming.length, color: "var(--teal)" },
+    { label: "Confirmed", value: confirmed.length, color: "var(--success-text)" },
+    { label: "Cancelled", value: cancelled.length, color: "var(--error-text)" },
+    { label: "Available Doctors", value: doctors.length, color: "var(--info-text)" },
+  ];
+
   return (
-    <div
-      style={{
-        background: "#ffffff",
-        color: "#0f172a",
-        borderRadius: 16,
-        padding: "1.5rem",
-        border: "1px solid #bae6fd",
-        boxShadow: "0 10px 25px rgba(2, 132, 199, 0.08)",
-        marginBottom: "1.75rem",
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", borderBottom: "1px solid #e2e8f0", paddingBottom: "1rem", marginBottom: "1.25rem" }}>
+    <div>
+      <div style={{ marginBottom: "1.5rem" }}>
+        <h2 style={{ margin: "0 0 0.25rem", fontSize: "1.4rem", color: "var(--navy)" }}>
+          Welcome back, {patient.name}
+        </h2>
+        <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-muted)" }}>
+          Registered Mobile: <strong>{patient.maskedPhone}</strong> • Overview of your appointments and recent activity.
+        </p>
+      </div>
+
+      {/* KPI Summary Cards */}
+      <div className="kpi-grid">
+        {kpis.map((k) => (
+          <div key={k.label} className="card">
+            <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 600, marginBottom: "0.4rem" }}>
+              {k.label}
+            </div>
+            <div style={{ fontSize: "1.75rem", fontWeight: 700, color: k.color }}>{k.value}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Quick Actions */}
+      <div className="card" style={{ marginBottom: "1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
         <div>
-          <h2 style={{ margin: "0 0 0.25rem", fontSize: "1.3rem", color: "#0369a1" }}>
-            Welcome, {patient.name}
-          </h2>
-          <p style={{ margin: 0, fontSize: "0.88rem", color: "#475569" }}>
-            Registered Mobile: <strong>{patient.maskedPhone}</strong>
-          </p>
+          <div style={{ fontWeight: 700, color: "var(--navy)", marginBottom: "0.2rem" }}>Quick Actions</div>
+          <div style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>Manage your visits or speak with the AI Voice Receptionist.</div>
         </div>
-        <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-          <button
-            onClick={onOpenVoice}
-            style={{
-              padding: "0.55rem 1rem",
-              borderRadius: 8,
-              border: "none",
-              background: "linear-gradient(135deg, #0284c7, #0ea5e9)",
-              color: "#fff",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            {showVoice ? "Hide Voice Receptionist" : "Open Voice Receptionist"}
-          </button>
-          <button
-            onClick={onLogout}
-            style={{
-              padding: "0.55rem 1rem",
-              borderRadius: 8,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              color: "#334155",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Logout
-          </button>
+        <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
+          <button className="btn btn-primary" onClick={() => onNavigate("voice")}>Open AI Voice Assistant</button>
+          <button className="btn btn-navy" onClick={() => onNavigate("appointments")}>Manage Appointments</button>
+          <button className="btn btn-outline" onClick={() => onNavigate("doctors")}>View Doctors</button>
         </div>
       </div>
 
-      <h3 style={{ margin: "0 0 0.75rem", fontSize: "1.05rem", color: "#1e293b" }}>
-        Upcoming Appointments ({appointments.length})
-      </h3>
-      {appointments.length === 0 ? (
-        <p style={{ color: "#64748b", fontSize: "0.9rem" }}>No appointments found.</p>
-      ) : (
-        <div style={{ display: "grid", gap: "0.6rem", marginBottom: "1.25rem" }}>
-          {appointments.map((a) => (
-            <div
-              key={a.id}
-              style={{
-                padding: "0.85rem 1rem",
-                borderRadius: 10,
-                background: "#f0f9ff",
-                border: "1px solid #bae6fd",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "0.5rem",
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>{a.doctor_name || a.doctors?.name}</div>
-                <div style={{ fontSize: "0.85rem", color: "#475569" }}>
-                  {a.department} • {a.appointment_date} at {a.appointment_time} ({a.appointment_type})
+      {/* Upcoming Appointments & Recent Activity */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.25rem" }}>
+        <div className="card">
+          <h3 style={{ margin: "0 0 1rem", fontSize: "1.05rem", color: "var(--navy)" }}>Upcoming Appointments</h3>
+          {upcoming.length === 0 ? (
+            <EmptyState title="No upcoming appointments" description="Book a new appointment from the Appointments tab." />
+          ) : (
+            <div style={{ display: "grid", gap: "0.75rem" }}>
+              {upcoming.slice(0, 4).map((a) => (
+                <div key={a.id} style={{ padding: "0.75rem", borderRadius: 8, border: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{a.doctor_name || a.doctors?.name}</div>
+                    <div style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
+                      {a.department} • {a.appointment_date} at {a.appointment_time}
+                    </div>
+                  </div>
+                  <StatusBadge status={a.status} />
                 </div>
-              </div>
-              <span
-                style={{
-                  padding: "0.25rem 0.65rem",
-                  borderRadius: 999,
-                  fontSize: "0.75rem",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  background: "#e0f2fe",
-                  color: "#0369a1",
-                }}
-              >
-                {a.status}
-              </span>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      )}
 
-      <h3 style={{ margin: "0 0 0.6rem", fontSize: "1.05rem", color: "#1e293b" }}>
-        Appointment History ({history.length})
-      </h3>
-      {history.length === 0 ? (
-        <p style={{ color: "#64748b", fontSize: "0.88rem", margin: 0 }}>No recent appointment changes.</p>
-      ) : (
-        <ul style={{ margin: 0, paddingLeft: "1.2rem", color: "#475569", fontSize: "0.88rem" }}>
-          {history.map((h) => (
-            <li key={h.id}>
-              <strong>{h.action}</strong> — {new Date(h.created_at).toLocaleString()}
-            </li>
-          ))}
-        </ul>
-      )}
+        <div className="card">
+          <h3 style={{ margin: "0 0 1rem", fontSize: "1.05rem", color: "var(--navy)" }}>Recent Activity</h3>
+          {history.length === 0 ? (
+            <EmptyState title="No recent activity" description="Your appointment confirmations, changes, and bookings will appear here." />
+          ) : (
+            <div style={{ display: "grid", gap: "0.65rem" }}>
+              {history.slice(0, 5).map((h) => (
+                <div key={h.id} style={{ padding: "0.65rem 0.75rem", borderRadius: 8, backgroundColor: "var(--bg)", fontSize: "0.86rem" }}>
+                  <strong style={{ color: "var(--navy)" }}>{h.action}</strong> —{" "}
+                  <span style={{ color: "var(--text-muted)" }}>{new Date(h.created_at).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

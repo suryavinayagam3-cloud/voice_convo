@@ -16,10 +16,13 @@ import {
 dotenv.config();
 
 export const app = express();
-app.use(cors({ origin: true, credentials: true }));
+const allowedOrigins = process.env.ALLOWED_ORIGIN
+  ? process.env.ALLOWED_ORIGIN.split(",").map((o) => o.trim())
+  : true;
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
 
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "";
 
 // Auth middleware: verifies HttpOnly cookie session, Supabase JWT, or demo-patient-1 in DEMO_MODE
 async function requirePatient(req, res, next) {
@@ -145,22 +148,24 @@ app.post("/api/voice/interpret", requirePatient, async (req, res) => {
   const { text, language = "en" } = req.body || {};
   if (!text) return res.status(400).json({ error: "Text is required" });
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const aiResp = await fetch(`${AI_SERVICE_URL}/intent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, language }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (aiResp.ok) {
-      const parsed = await aiResp.json();
-      return res.json({ source: "local_qwen3", ...parsed });
+  if (AI_SERVICE_URL) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      const aiResp = await fetch(`${AI_SERVICE_URL}/intent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, language }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (aiResp.ok) {
+        const parsed = await aiResp.json();
+        return res.json({ source: "local_qwen3", ...parsed });
+      }
+    } catch {
+      // Fallback to deterministic extractor
     }
-  } catch {
-    // Fallback to deterministic extractor
   }
 
   const fallback = extractIntentFallback(text, language);

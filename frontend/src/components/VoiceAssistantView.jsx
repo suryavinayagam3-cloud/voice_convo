@@ -49,38 +49,94 @@ export default function VoiceAssistantView({
           <button
             onClick={startListening}
             disabled={listening}
+            aria-label={listening ? "Listening" : "Tap to Speak with Receptionist"}
             className={`btn ${listening ? "btn-primary mic-active" : "btn-navy"}`}
-            style={{ padding: "0.9rem 1.75rem", fontSize: "1rem", borderRadius: 999 }}
+            style={{
+              width: 112,
+              height: 112,
+              borderRadius: "50%",
+              padding: 0,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto",
+            }}
           >
-            {listening ? "Listening... Speak Now" : "Tap to Speak with Receptionist"}
+            {listening ? (
+              <div className="voice-wave" aria-hidden="true">
+                <span /><span /><span /><span /><span />
+              </div>
+            ) : (
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+            )}
           </button>
           <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.65rem" }}>
             {listening ? "Microphone is active. Recording will stop automatically when you finish speaking." : "Requires browser microphone permission."}
           </div>
         </div>
 
-        {/* Text Input Fallback */}
-        <div style={{ display: "flex", gap: "0.6rem", marginBottom: "1rem" }}>
+        {/* Chat-Bubble Conversation Thread */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.75rem",
+            padding: "1.15rem",
+            borderRadius: 14,
+            backgroundImage: "linear-gradient(rgba(9, 13, 22, 0.72), rgba(9, 13, 22, 0.82)), url('/chat-bg.jpg')",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            border: "1px solid rgba(148, 163, 184, 0.22)",
+            marginBottom: "1rem",
+            minHeight: 160,
+          }}
+        >
+          {!transcript && !aiReply ? (
+            <div style={{ textAlign: "center", color: "var(--ink-muted)", fontSize: "0.86rem", padding: "1.25rem 0" }}>
+              Tap the microphone or type below to start a conversation.
+            </div>
+          ) : (
+            <>
+              {transcript && (
+                <div style={{ alignSelf: "flex-end", maxWidth: "82%", padding: "0.75rem 1rem", borderRadius: "16px 16px 4px 16px", background: "linear-gradient(135deg, #6366F1, #06B6D4)", color: "#FFFFFF", fontSize: "0.92rem", boxShadow: "0 4px 14px rgba(99, 102, 241, 0.25)" }}>
+                  <div style={{ fontSize: "0.68rem", fontWeight: 700, opacity: 0.85, textTransform: "uppercase", marginBottom: "0.2rem" }}>You</div>
+                  {transcript}
+                </div>
+              )}
+              {aiReply && (
+                <div style={{ alignSelf: "flex-start", maxWidth: "82%", padding: "0.75rem 1rem", borderRadius: "16px 16px 16px 4px", background: "rgba(30, 41, 59, 0.9)", border: "1px solid rgba(16, 185, 129, 0.35)", color: "#ECFDF5", fontSize: "0.92rem" }}>
+                  <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "#6EE7B7", textTransform: "uppercase", marginBottom: "0.2rem" }}>CityCare AI</div>
+                  {aiReply}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Pill Composer Bar */}
+        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", marginBottom: statusMsg ? "0.75rem" : 0 }}>
           <input
             className="input"
             type="text"
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && interpretText()}
-            placeholder="Or type your request (e.g. 'Confirm my appointment', 'cancel 2026-12-15 10:30')"
+            placeholder="Type a message (e.g. 'Confirm my appointment', 'cancel 2026-12-15 10:30')"
+            style={{ borderRadius: 999, padding: "0.7rem 1.1rem" }}
           />
-          <button className="btn btn-primary" onClick={() => interpretText()}>Send</button>
+          <button className="btn btn-primary" style={{ borderRadius: 999, padding: "0.7rem 1.35rem" }} onClick={() => interpretText()}>
+            Send
+          </button>
         </div>
 
         {statusMsg && (
-          <div style={{ padding: "0.65rem 0.9rem", borderRadius: 8, backgroundColor: "var(--info-bg)", color: "var(--info-text)", fontSize: "0.86rem", marginBottom: aiReply ? "0.75rem" : 0 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", color: "#7DD3FC" }}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: "#38BDF8" }} />
             {statusMsg}
-          </div>
-        )}
-
-        {aiReply && (
-          <div style={{ padding: "0.85rem 1rem", borderRadius: 8, backgroundColor: "var(--success-bg)", color: "var(--success-text)", fontSize: "0.92rem" }}>
-            <strong>AI Receptionist:</strong> {aiReply}
           </div>
         )}
       </div>

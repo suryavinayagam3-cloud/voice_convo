@@ -12,16 +12,17 @@ const LANG_MAP = {
 };
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard" },
+  { id: "dashboard", label: "Overview" },
   { id: "appointments", label: "Appointments" },
   { id: "doctors", label: "Doctors" },
-  { id: "voice", label: "AI Voice Assistant" },
+  { id: "voice", label: "Voice AI" },
 ];
 
 export default function App() {
   const [patient, setPatient] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [appointments, setAppointments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [history, setHistory] = useState([]);
@@ -265,95 +266,107 @@ export default function App() {
     );
   }
 
-  const currentNav = NAV_ITEMS.find((n) => n.id === activeTab);
-
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <div style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: "var(--teal)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "1.2rem" }}>
+    <div>
+      <header className="topnav">
+        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+          <div style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: "#0B0F19", border: "1px solid rgba(148, 163, 184, 0.3)", color: "#F8FAFC", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "1.05rem" }}>
             +
           </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: "1rem" }}>CityCare</div>
-            <div style={{ fontSize: "0.75rem", color: "#94A3B8" }}>Patient Portal</div>
-          </div>
+          <span style={{ fontWeight: 700, fontSize: "1rem", letterSpacing: "-0.01em" }}>CityCare</span>
         </div>
-        <nav className="sidebar-nav">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`nav-item ${activeTab === item.id ? "active" : ""}`}
-            >
-              {item.label}
-            </button>
-          ))}
+
+        <nav className="nav-pills" aria-label="Primary Navigation">
+          {NAV_ITEMS.map((item) => {
+            const upcomingCount = item.id === "appointments"
+              ? appointments.filter((a) => ["scheduled", "confirmed", "rescheduled"].includes(a.status)).length
+              : 0;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`nav-pill ${activeTab === item.id ? "active" : ""}`}
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+              >
+                {item.label}
+                {upcomingCount > 0 && (
+                  <span style={{ fontSize: "0.7rem", fontWeight: 700, padding: "0.1rem 0.42rem", borderRadius: 999, backgroundColor: "rgba(56, 189, 248, 0.22)", color: "#7DD3FC" }}>
+                    {upcomingCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
-      </aside>
 
-      <div className="main-area">
-        <header className="topbar">
-          <div style={{ fontWeight: 700, fontSize: "1.05rem", color: "var(--navy)" }}>
-            {currentNav?.label || "Dashboard"}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
-            <span style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>{patient.name}</span>
-            <button className="btn btn-outline" style={{ padding: "0.4rem 0.8rem", fontSize: "0.82rem" }} onClick={handleLogout}>
-              Logout
-            </button>
-          </div>
-        </header>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+          <button
+            className={`btn ${listening ? "mic-active" : "btn-outline"}`}
+            style={{ padding: "0.38rem 0.75rem", fontSize: "0.8rem", borderRadius: 999 }}
+            onClick={() => {
+              setActiveTab("voice");
+              if (!listening) startListening();
+            }}
+            title="Jump to Voice AI and start listening"
+          >
+            <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: listening ? "#FFFFFF" : "#10B981", display: "inline-block" }} />
+            {listening ? "Listening" : "Quick Voice"}
+          </button>
+          <span style={{ fontSize: "0.85rem", color: "var(--ink-muted)", fontWeight: 500 }}>{patient.name}</span>
+          <button className="btn btn-outline" style={{ padding: "0.38rem 0.75rem", fontSize: "0.82rem" }} onClick={handleLogout}>
+            Sign Out
+          </button>
+        </div>
+      </header>
 
-        <main className="page-content">
-          {activeTab === "dashboard" && (
-            <PatientDashboard
-              patient={patient}
-              appointments={appointments}
-              doctors={doctors}
-              history={history}
-              onNavigate={setActiveTab}
-            />
-          )}
-          {activeTab === "appointments" && (
-            <AppointmentsView
-              appointments={appointments}
-              doctors={doctors}
-              onBook={handleBook}
-              onDeleteCancelled={handleDeleteCancelled}
-              bookingLoading={bookingLoading}
-            />
-          )}
-          {activeTab === "doctors" && <DoctorsView doctors={doctors} />}
-          {activeTab === "voice" && (
-            <VoiceAssistantView
-              language={language}
-              setLanguage={setLanguage}
-              langMap={LANG_MAP}
-              listening={listening}
-              voiceState={voiceState}
-              startListening={startListening}
-              transcript={transcript}
-              setTranscript={setTranscript}
-              interpretText={interpretText}
-              statusMsg={statusMsg}
-              aiReply={aiReply}
-              pendingIntent={pendingIntent}
-              setPendingIntent={setPendingIntent}
-              appointments={appointments}
-              selectedApptId={selectedApptId}
-              setSelectedApptId={setSelectedApptId}
-              newDate={newDate}
-              setNewDate={setNewDate}
-              newTime={newTime}
-              setNewTime={setNewTime}
-              newType={newType}
-              setNewType={setNewType}
-              executeConfirmedAction={executeConfirmedAction}
-            />
-          )}
-        </main>
-      </div>
+      <main className="page-container">
+        {activeTab === "dashboard" && (
+          <PatientDashboard
+            patient={patient}
+            appointments={appointments}
+            doctors={doctors}
+            history={history}
+            onNavigate={setActiveTab}
+          />
+        )}
+        {activeTab === "appointments" && (
+          <AppointmentsView
+            appointments={appointments}
+            doctors={doctors}
+            onBook={handleBook}
+            onDeleteCancelled={handleDeleteCancelled}
+            bookingLoading={bookingLoading}
+          />
+        )}
+        {activeTab === "doctors" && <DoctorsView doctors={doctors} />}
+        {activeTab === "voice" && (
+          <VoiceAssistantView
+            language={language}
+            setLanguage={setLanguage}
+            langMap={LANG_MAP}
+            listening={listening}
+            voiceState={voiceState}
+            startListening={startListening}
+            transcript={transcript}
+            setTranscript={setTranscript}
+            interpretText={interpretText}
+            statusMsg={statusMsg}
+            aiReply={aiReply}
+            pendingIntent={pendingIntent}
+            setPendingIntent={setPendingIntent}
+            appointments={appointments}
+            selectedApptId={selectedApptId}
+            setSelectedApptId={setSelectedApptId}
+            newDate={newDate}
+            setNewDate={setNewDate}
+            newTime={newTime}
+            setNewTime={setNewTime}
+            newType={newType}
+            setNewType={setNewType}
+            executeConfirmedAction={executeConfirmedAction}
+          />
+        )}
+      </main>
     </div>
   );
 }

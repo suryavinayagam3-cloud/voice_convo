@@ -1,0 +1,11 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+python-multipart==0.0.20
+faster-whisper==1.1.0
+requests==2.32.3
+psutil==6.1.1
+# Optional for Tamil neural TTS (heavy on CPU; enable if needed):
+# torch
+# transformers
+# soundfile
+# git+https://github.com/ai4bharat/IndicF5.git

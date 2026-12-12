@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build outputs
+frontend/dist/
+dist/
+
+# Environment & secrets
+.env
+.env.local
+backend/.env
+frontend/.env
+
+# Python AI service
+ai-service/__pycache__/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
